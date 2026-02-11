@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StarMatch AI | Encontre sua Celebridade Gêmea</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #8a2be2;
+            --secondary: #00d4ff;
+            --bg-dark: #0a0a0c;
+            --text-light: #f4f4f9;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Efeito de brilho de fundo (Glow) */
+        .background-glow {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(138, 43, 226, 0.2) 0%, rgba(0, 212, 255, 0) 70%);
+            filter: blur(80px);
+            z-index: -1;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .container {
+            text-align: center;
+            max-width: 600px;
+            padding: 20px;
+            width: 100%;
+            z-index: 10;
+        }
+
+        section {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        section.active {
+            display: flex;
+        }
+
+        /* Tipografia Futurista */
+        .gradient-text {
+            font-size: clamp(2rem, 8vw, 3.2rem);
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #a0a0b0;
+            margin-bottom: 2.5rem;
+            line-height: 1.6;
+        }
+
+        /* Botões Estilizados */
+        .main-btn {
+            padding: 18px 45px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(45deg, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 10px 30px rgba(138, 43, 226, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .main-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 40px rgba(0, 212, 255, 0.5);
+        }
+
+        /* Container da Câmera com Scanner */
+        .camera-box {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            border-radius: 30px;
+            border: 3px solid var(--secondary);
+            overflow: hidden;
+            margin-bottom: 2rem;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+        }
+
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1); /* Espelhar a câmera */
+        }
+
+        .scanner-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: var(--secondary);
+            box-shadow: 0 0 15px var(--secondary);
+            animation: scan 2.5s linear infinite;
+        }
+
+        /* Estilos de Loading */
+        .spinner {
+            width: 70px;
+            height: 70px;
+            border: 5px solid rgba(255,255,255,0.05);
+            border-top-color: var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 25px;
+        }
+
+        .progress-bar-container {
+            width: 280px;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            margin-top: 25px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            animation: progress 3.5s linear forwards;
+        }
+
+        /* Mensagens de Erro */
+        .error-icon { font-size: 4.5rem; margin-bottom: 1.5rem; filter: drop-shadow(0 0 10px rgba(255, 77, 77, 0.5)); }
+        .error-title { font-size: 2.2rem; color: #ff4d4d; margin-bottom: 1rem; font-weight: 800; }
+        .error-msg { color: #a0a0b0; margin-bottom: 2.5rem; line-height: 1.5; }
+        
+        .secondary-btn { 
+            background: transparent; 
+            border: 1px solid #333; 
+            color: #888; 
+            padding: 12px 25px; 
+            border-radius: 50px; 
+            cursor: pointer; 
+            transition: 0.3s;
+        }
+        .secondary-btn:hover { border-color: #666; color: white; }
+
+        /* Keyframes */
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        @keyframes scan { 
+            0%, 100% { top: 5%; } 
+            50% { top: 90%; } 
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes progress { to { width: 100%; } }
+
+    </style>
+</head>
+<body>
+
+    <div class="background-glow"></div>
+
+    <main class="container">
+        <section id="hero-section" class="active">
+            <h1 class="gradient-text">StarMatch AI</h1>
+            <p class="subtitle">Descubra qual celebridade você parece usando nossa tecnologia de reconhecimento facial neural.</p>
+            <button id="start-btn" class="main-btn">Tirar foto agora</button>
+        </section>
+
+        <section id="camera-section">
+            <div class="camera-box">
+                <video id="video" autoplay playsinline></video>
+                <div class="scanner-line"></div>
+            </div>
+            <button id="analyze-btn" class="main-btn">Analisar Rosto</button>
+        </section>
+
+        <section id="loading-section">
+            <div class="spinner"></div>
+            <h2 id="loading-text" style="font-weight: 400; font-size: 1.2rem;">Analisando biometria...</h2>
+            <div class="progress-bar-container">
+                <div class="progress-bar"></div>
+            </div>
+        </section>
+
+        <section id="error-section">
+            <div class="error-icon">⚠️</div>
+            <h2 class="error-title">Erro Crítico</h2>
+            <p class="error-msg">Nossos servidores de processamento neural estão sob carga extrema. Sua solicitação foi enfileirada, mas o tempo de resposta excedeu o limite.</p>
+            <button onclick="location.reload()" class="secondary-btn">Tentar novamente</button>
+        </section>
+    </main>
+
+    <script>
+        const heroSection = document.getElementById('hero-section');
+        const cameraSection = document.getElementById('camera-section');
+        const loadingSection = document.getElementById('loading-section');
+        const errorSection = document.getElementById('error-section');
+
+        const startBtn = document.getElementById('start-btn');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const video = document.getElementById('video');
+        const loadingText = document.getElementById('loading-text');
+
+        function showSection(section) {
+            [heroSection, cameraSection, loadingSection, errorSection].forEach(s => s.classList.remove('active'));
+            section.classList.add('active');
+        }
+
+        // Abrir câmera
+        startBtn.addEventListener('click', async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: "user" } 
+                });
+                video.srcObject = stream;
+                showSection(cameraSection);
+            } catch (err) {
+                alert("Para continuar, precisamos de acesso à câmera.");
+                console.error(err);
+            }
+        });
+
+        // Simular o fluxo de análise e o erro final
+        analyzeBtn.addEventListener('click', () => {
+            showSection(loadingSection);
+            
+            // Alterar textos do loading para realismo
+            setTimeout(() => { loadingText.innerText = "Comparando com 12.458 celebridades..."; }, 1200);
+            setTimeout(() => { loadingText.innerText = "Identificando traços faciais..."; }, 2400);
+
+            // Trigger do erro
+            setTimeout(() => {
+                // Parar a câmera
+                if (video.srcObject) {
+                    video.srcObject.getTracks().forEach(track => track.stop());
+                }
+                showSection(errorSection);
+            }, 4000);
+        });
+    </script>
+</body>
+</html>
